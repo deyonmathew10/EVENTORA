@@ -13,20 +13,34 @@ const errorMessage = ref('')
 const successMessage = ref('')
 
 const roles = [
-  { name: 'Admin', icon: '🛡️', desc: 'Full system access' },
-  { name: 'Event Manager', icon: '📅', desc: 'Manage events' },
-  { name: 'Volunteer', icon: '🙋', desc: 'View assigned duties' }
+  {
+    name: 'Admin',
+    icon: '🛡️',
+    desc: 'Full system access',
+  },
+  {
+    name: 'Event Manager',
+    icon: '📅',
+    desc: 'Manage events',
+  },
+  {
+    name: 'Volunteer',
+    icon: '🙋',
+    desc: 'View assigned duties',
+  },
 ]
 
 const login = () => {
   errorMessage.value = ''
   successMessage.value = ''
 
+  // Check email
   if (!email.value.trim()) {
     errorMessage.value = 'Please enter your email address.'
     return
   }
 
+  // Validate email format
   const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
   if (!emailPattern.test(email.value.trim())) {
@@ -34,50 +48,52 @@ const login = () => {
     return
   }
 
+  // Check password
   if (!password.value.trim()) {
     errorMessage.value = 'Please enter your password.'
     return
   }
 
+  // Check password length
   if (password.value.length < 6) {
     errorMessage.value = 'Password must contain at least 6 characters.'
     return
   }
 
-  successMessage.value =
-    `${selectedRole.value} demo login successful! Dashboard connection will be added later.`
+  // Admin dashboard navigation
+  if (selectedRole.value === 'Admin') {
+    router.push('/admin-dashboard')
+  } else {
+    successMessage.value =
+      `${selectedRole.value} demo login successful! Dashboard connection will be added later.`
+  }
 }
 </script>
 
 <template>
-  <main class="login-page">
+  <div class="login-page">
+    <div class="login-container">
 
-    <header class="login-header">
-      <a href="/" class="brand">
-        <span class="brand-icon">E</span>
-        EVENTORA
-      </a>
+      <!-- Logo -->
+      <router-link to="/" class="logo">
+        <span class="logo-icon">E</span>
+        <span>EVENTORA</span>
+      </router-link>
 
-      <a href="/" class="back-link">← Back to Home</a>
-    </header>
-
-    <section class="login-container">
-
-      <div class="login-intro">
-        <span class="eyebrow">WELCOME TO EVENTORA</span>
-        <h1>Welcome <span>Back.</span></h1>
-        <p>Sign in to manage events, teams and operations smarter.</p>
+      <!-- Heading -->
+      <div class="login-heading">
+        <p class="small-heading">WELCOME BACK</p>
+        <h1>Sign In to EVENTORA</h1>
+        <p class="subtitle">
+          Manage your events and team from one place.
+        </p>
       </div>
 
-      <div class="login-card">
+      <!-- Role Selection -->
+      <div class="role-section">
+        <label class="section-label">SELECT YOUR ROLE</label>
 
-        <h2>Sign In</h2>
-        <p class="card-subtitle">Select your portal to continue</p>
-
-        <label class="field-label">Choose Your Role</label>
-
-        <div class="role-list">
-
+        <div class="role-options">
           <button
             v-for="role in roles"
             :key="role.name"
@@ -87,25 +103,17 @@ const login = () => {
             @click="selectedRole = role.name"
           >
             <span class="role-icon">{{ role.icon }}</span>
-
-            <span class="role-info">
-              <strong>{{ role.name }}</strong>
-              <small>{{ role.desc }}</small>
-            </span>
-
-            <span class="role-check">
-              {{ selectedRole === role.name ? '✓' : '' }}
-            </span>
+            <span class="role-name">{{ role.name }}</span>
+            <span class="role-description">{{ role.desc }}</span>
           </button>
-
         </div>
+      </div>
 
-        <form @submit.prevent="login">
+      <!-- Login Form -->
+      <form class="login-form" @submit.prevent="login">
 
-          <label class="field-label" for="email">
-            Email Address
-          </label>
-
+        <div class="form-group">
+          <label for="email">Email Address</label>
           <input
             id="email"
             v-model="email"
@@ -113,11 +121,10 @@ const login = () => {
             placeholder="Enter your email address"
             autocomplete="email"
           />
+        </div>
 
-          <label class="field-label" for="password">
-            Password
-          </label>
-
+        <div class="form-group">
+          <label for="password">Password</label>
           <input
             id="password"
             v-model="password"
@@ -125,316 +132,311 @@ const login = () => {
             placeholder="Enter your password"
             autocomplete="current-password"
           />
+        </div>
 
-          <p v-if="errorMessage" class="error-message">
-            ⚠️ {{ errorMessage }}
-          </p>
-
-          <p v-if="successMessage" class="success-message">
-            ✓ {{ successMessage }}
-          </p>
-
-          <button class="sign-in-btn" type="submit">
-            Sign In <span>→</span>
-          </button>
-
-        </form>
-
-        <p v-if="selectedRole === 'Admin'" class="register-link">
-          Don't have an account?
-          <router-link to="/admin-register">
-            Create Admin Account
-          </router-link>
+        <!-- Error Message -->
+        <p v-if="errorMessage" class="message error-message">
+          {{ errorMessage }}
         </p>
 
-        <p class="security-note">
-          🔒 Secure role-based portal access
+        <!-- Success Message -->
+        <p v-if="successMessage" class="message success-message">
+          {{ successMessage }}
         </p>
 
-      </div>
+        <button type="submit" class="login-button">
+          Sign In
+          <span>→</span>
+        </button>
 
-      <p class="login-footer">
-        EVENTORA · Smart Event Management Platform
+      </form>
+
+      <!-- Admin Registration Link -->
+      <p v-if="selectedRole === 'Admin'" class="register-link">
+        Don't have an account?
+        <router-link to="/admin-register">
+          Create Admin Account
+        </router-link>
       </p>
 
-    </section>
-  </main>
+      <!-- Footer -->
+      <p class="login-footer">
+        © 2026 EVENTORA. All rights reserved.
+      </p>
+
+      <router-link to="/" class="back-home">
+        ← Back to Home
+      </router-link>
+
+    </div>
+  </div>
 </template>
 
 <style scoped>
-* {
-  box-sizing: border-box;
-}
-
 .login-page {
   min-height: 100vh;
+  width: 100%;
   background: #101010;
-  color: #fff;
-  font-family: Inter, Arial, sans-serif;
-}
-
-.login-header {
-  height: 82px;
-  padding: 0 7%;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  border-bottom: 1px solid #292929;
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: white;
-  font-size: 23px;
-  font-weight: 800;
-  text-decoration: none;
-  letter-spacing: 1px;
-}
-
-.brand-icon {
-  background: #ed5267;
-  width: 36px;
-  height: 36px;
-  display: grid;
-  place-items: center;
-  border-radius: 10px;
-}
-
-.back-link {
-  color: #bbb;
-  text-decoration: none;
-  font-size: 14px;
-}
-
-.back-link:hover {
-  color: #ed5267;
+  justify-content: center;
+  padding: 40px 20px;
+  color: #ffffff;
+  font-family: Arial, sans-serif;
 }
 
 .login-container {
+  width: 100%;
   max-width: 520px;
-  margin: 0 auto;
-  padding: 65px 22px 35px;
-}
-
-.login-intro {
-  text-align: center;
-  margin-bottom: 32px;
-}
-
-.eyebrow {
-  color: #ed5267;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 3px;
-}
-
-.login-intro h1 {
-  font-family: Georgia, serif;
-  font-size: 46px;
-  margin: 15px 0;
-}
-
-.login-intro h1 span {
-  color: #ed5267;
-}
-
-.login-intro p,
-.card-subtitle {
-  color: #999;
-  font-size: 14px;
-  line-height: 1.7;
-}
-
-.login-card {
   background: #191919;
   border: 1px solid #303030;
-  border-radius: 16px;
-  padding: 30px;
-  box-shadow: 0 20px 60px #0005;
+  border-radius: 18px;
+  padding: 38px;
+  box-shadow: 0 15px 45px rgba(0, 0, 0, 0.3);
 }
 
-.login-card h2 {
-  font-size: 23px;
-  margin: 0 0 5px;
+.logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: #ffffff;
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-decoration: none;
+  margin-bottom: 38px;
 }
 
-.card-subtitle {
-  margin: 0 0 26px;
+.logo-icon {
+  width: 42px;
+  height: 42px;
+  background: #f04d68;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 25px;
+  color: white;
 }
 
-.field-label {
+.login-heading {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.small-heading {
+  color: #f04d68;
+  font-size: 12px;
+  font-weight: bold;
+  letter-spacing: 2px;
+}
+
+.login-heading h1 {
+  font-size: 30px;
+  margin: 12px 0;
+  color: #ffffff;
+}
+
+.subtitle {
+  color: #999999;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.section-label {
   display: block;
-  color: #eee;
-  font-size: 13px;
-  font-weight: 700;
-  margin: 19px 0 10px;
+  color: #cccccc;
+  font-size: 12px;
+  font-weight: bold;
+  letter-spacing: 1px;
+  margin-bottom: 14px;
 }
 
-.role-list {
+.role-options {
   display: grid;
+  grid-template-columns: repeat(3, 1fr);
   gap: 10px;
 }
 
 .role-card {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  text-align: left;
-  gap: 12px;
-  padding: 13px;
-  color: white;
-  background: #222;
-  border: 1px solid #373737;
-  border-radius: 10px;
+  background: #222222;
+  border: 1px solid #383838;
+  border-radius: 12px;
+  padding: 16px 8px;
+  color: #ffffff;
   cursor: pointer;
-  transition: 0.2s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  transition: 0.3s;
 }
 
 .role-card:hover {
-  border-color: #ed5267;
-  transform: translateY(-2px);
+  border-color: #f04d68;
+  transform: translateY(-3px);
 }
 
 .role-card.active {
-  background: #321d22;
-  border-color: #ed5267;
+  background: rgba(240, 77, 104, 0.12);
+  border-color: #f04d68;
 }
 
 .role-icon {
-  font-size: 23px;
+  font-size: 24px;
 }
 
-.role-info {
-  display: grid;
-  gap: 4px;
-  flex: 1;
-}
-
-.role-info strong {
-  font-size: 14px;
-}
-
-.role-info small {
-  color: #999;
-  font-size: 11px;
-}
-
-.role-check {
-  color: #ed5267;
+.role-name {
+  font-size: 13px;
   font-weight: bold;
 }
 
-.login-card input {
-  width: 100%;
-  padding: 14px;
-  color: white;
-  background: #222;
-  border: 1px solid #383838;
-  border-radius: 8px;
-  outline: none;
+.role-description {
+  font-size: 10px;
+  color: #999999;
+  text-align: center;
+}
+
+.login-form {
+  margin-top: 28px;
+}
+
+.form-group {
+  margin-bottom: 20px;
+}
+
+.form-group label {
+  display: block;
   font-size: 13px;
+  color: #dddddd;
+  margin-bottom: 9px;
 }
 
-.login-card input:focus {
-  border-color: #ed5267;
-}
-
-.login-card input::placeholder {
-  color: #777;
-}
-
-.error-message {
-  color: #ff7788;
-  background: #321d22;
-  border: 1px solid #70313d;
-  border-radius: 7px;
-  padding: 11px;
-  font-size: 12px;
-  margin-top: 18px;
-}
-
-.success-message {
-  color: #72dfa0;
-  background: #183024;
-  border: 1px solid #286443;
-  border-radius: 7px;
-  padding: 11px;
-  font-size: 12px;
-  margin-top: 18px;
-}
-
-.sign-in-btn {
+.form-group input {
   width: 100%;
-  margin-top: 27px;
-  padding: 15px;
-  color: white;
-  background: #ed5267;
-  border: none;
-  border-radius: 8px;
-  font-size: 15px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: 0.2s;
+  padding: 14px 15px;
+  border: 1px solid #383838;
+  border-radius: 9px;
+  background: #222222;
+  color: #ffffff;
+  font-size: 14px;
+  outline: none;
+  transition: 0.3s;
 }
 
-.sign-in-btn:hover {
-  background: #d83e55;
+.form-group input:focus {
+  border-color: #f04d68;
+  box-shadow: 0 0 0 2px rgba(240, 77, 104, 0.12);
+}
+
+.form-group input::placeholder {
+  color: #777777;
+}
+
+.login-button {
+  width: 100%;
+  padding: 15px;
+  background: #f04d68;
+  color: #ffffff;
+  border: none;
+  border-radius: 9px;
+  font-size: 15px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.3s;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+}
+
+.login-button:hover {
+  background: #d93c57;
   transform: translateY(-2px);
 }
 
-.sign-in-btn span {
-  margin-left: 8px;
+.message {
+  font-size: 13px;
+  padding: 12px;
+  border-radius: 8px;
+  margin-bottom: 16px;
+  line-height: 1.5;
+}
+
+.error-message {
+  color: #ff758b;
+  background: rgba(240, 77, 104, 0.12);
+  border: 1px solid rgba(240, 77, 104, 0.3);
+}
+
+.success-message {
+  color: #4ade80;
+  background: rgba(74, 222, 128, 0.1);
+  border: 1px solid rgba(74, 222, 128, 0.3);
 }
 
 .register-link {
   text-align: center;
-  color: #999;
-  font-size: 12px;
-  margin-top: 20px;
-  line-height: 1.8;
+  color: #999999;
+  font-size: 13px;
+  margin-top: 25px;
 }
 
 .register-link a {
-  color: #ed5267;
-  font-weight: 700;
+  color: #f04d68;
+  font-weight: bold;
   text-decoration: none;
+  margin-left: 4px;
 }
 
 .register-link a:hover {
   text-decoration: underline;
 }
 
-.security-note {
-  color: #888;
-  font-size: 11px;
-  text-align: center;
-  margin-top: 23px;
-}
-
 .login-footer {
   text-align: center;
-  color: #777;
+  color: #666666;
   font-size: 11px;
-  margin-top: 30px;
+  margin-top: 35px;
 }
 
-@media (max-width: 480px) {
-  .login-header {
-    padding: 0 18px;
-  }
+.back-home {
+  display: block;
+  text-align: center;
+  color: #aaaaaa;
+  font-size: 13px;
+  margin-top: 15px;
+  text-decoration: none;
+}
 
+.back-home:hover {
+  color: #f04d68;
+}
+
+@media (max-width: 500px) {
   .login-container {
-    padding-top: 42px;
+    padding: 25px 18px;
   }
 
-  .login-intro h1 {
-    font-size: 37px;
+  .login-heading h1 {
+    font-size: 25px;
   }
 
-  .login-card {
-    padding: 22px 17px;
+  .role-options {
+    gap: 6px;
+  }
+
+  .role-card {
+    padding: 13px 5px;
+  }
+
+  .role-name {
+    font-size: 11px;
+  }
+
+  .role-description {
+    font-size: 9px;
   }
 }
 </style>
