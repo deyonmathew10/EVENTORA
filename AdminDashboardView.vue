@@ -57,11 +57,22 @@ const activities = [
   'New expense record added'
 ]
 
+// Dashboard navigation
 const selectMenu = (name) => {
   activeMenu.value = name
 
-  if (name === 'Events') {
+  if (name === 'Overview') {
+    router.push('/admin-dashboard')
+  } else if (name === 'Events') {
     router.push('/admin-events')
+  } else if (name === 'Clients') {
+    router.push('/admin-clients')
+  } else if (name === 'Venues') {
+    router.push('/admin-venues')
+  } else if (name === 'Staff & Volunteers') {
+    router.push('/admin-staff')
+  } else {
+    alert(name + ' module will be available soon.')
   }
 }
 
@@ -97,8 +108,10 @@ const logout = () => {
       </nav>
 
       <div class="sidebar-bottom">
+
         <div class="admin-profile">
           <div class="avatar">A</div>
+
           <div>
             <strong>Administrator</strong>
             <small>Super Admin</small>
@@ -108,14 +121,16 @@ const logout = () => {
         <button class="logout-btn" @click="logout">
           ↪ Logout
         </button>
-      </div>
 
+      </div>
     </aside>
 
     <!-- Main Content -->
     <section class="main-content">
 
+      <!-- Topbar -->
       <header class="topbar">
+
         <div>
           <h2>{{ activeMenu }}</h2>
           <p>Welcome back! Here's what's happening today.</p>
@@ -125,19 +140,27 @@ const logout = () => {
           <button class="notification">♧</button>
           <div class="top-avatar">A</div>
         </div>
+
       </header>
 
       <!-- Welcome Banner -->
       <section class="welcome-banner">
+
         <div>
           <span>ADMIN DASHBOARD</span>
-          <h1>Manage Everything.<br />In One Place.</h1>
+
+          <h1>
+            Manage Everything.<br />
+            In One Place.
+          </h1>
+
           <p>
             Monitor events, manage your team and track business performance.
           </p>
         </div>
 
         <div class="banner-icon">✦</div>
+
       </section>
 
       <!-- Statistics -->
@@ -148,6 +171,7 @@ const logout = () => {
           :key="stat.title"
           class="stat-card"
         >
+
           <div class="stat-top">
             <span>{{ stat.title }}</span>
             <span class="stat-icon">{{ stat.icon }}</span>
@@ -159,27 +183,37 @@ const logout = () => {
             <span class="growth">{{ stat.change }}</span>
             <span class="muted"> compared to last month</span>
           </p>
+
         </div>
 
       </section>
 
-      <!-- Events -->
+      <!-- Events and Activity -->
       <section class="content-grid">
 
+        <!-- Upcoming Events -->
         <div class="panel events-panel">
+
           <div class="panel-heading">
+
             <div>
               <h3>Upcoming Events</h3>
               <p>Recently scheduled events</p>
             </div>
 
-            <button class="view-btn" @click="selectMenu('Events')">
+            <button
+              class="view-btn"
+              @click="selectMenu('Events')"
+            >
               View All →
             </button>
+
           </div>
 
           <div class="table-wrapper">
+
             <table>
+
               <thead>
                 <tr>
                   <th>Event Name</th>
@@ -190,7 +224,12 @@ const logout = () => {
               </thead>
 
               <tbody>
-                <tr v-for="event in events" :key="event.name">
+
+                <tr
+                  v-for="event in events"
+                  :key="event.name"
+                >
+
                   <td>
                     <strong>{{ event.name }}</strong>
                     <small>{{ event.client }}</small>
@@ -207,22 +246,31 @@ const logout = () => {
                       {{ event.status }}
                     </span>
                   </td>
+
                 </tr>
+
               </tbody>
+
             </table>
+
           </div>
+
         </div>
 
-        <!-- Activity -->
+        <!-- Recent Activity -->
         <div class="panel activity-panel">
+
           <div class="panel-heading">
+
             <div>
               <h3>Recent Activity</h3>
               <p>Latest system updates</p>
             </div>
+
           </div>
 
           <div class="activity-list">
+
             <div
               v-for="(activity, index) in activities"
               :key="index"
@@ -231,21 +279,27 @@ const logout = () => {
               <span class="activity-dot"></span>
               <p>{{ activity }}</p>
             </div>
+
           </div>
+
         </div>
 
       </section>
 
       <!-- Quick Actions -->
       <section class="panel quick-panel">
+
         <div class="panel-heading">
+
           <div>
             <h3>Quick Actions</h3>
             <p>Frequently used operations</p>
           </div>
+
         </div>
 
         <div class="quick-grid">
+
           <button @click="selectMenu('Events')">
             <span>＋</span>
             Create Event
@@ -265,14 +319,18 @@ const logout = () => {
             <span>▤</span>
             View Reports
           </button>
+
         </div>
+
       </section>
 
+      <!-- Footer -->
       <footer class="dashboard-footer">
         © 2026 EVENTORA. Smart Event Management Platform.
       </footer>
 
     </section>
+
   </main>
 </template>
 
@@ -414,7 +472,7 @@ const logout = () => {
   cursor: pointer;
 }
 
-/* Main */
+/* Main Content */
 .main-content {
   flex: 1;
   min-width: 0;
@@ -697,6 +755,7 @@ td small {
   margin-bottom: 8px;
 }
 
+/* Footer */
 .dashboard-footer {
   color: #666;
   font-size: 10px;

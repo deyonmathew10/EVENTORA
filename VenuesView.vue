@@ -1,4 +1,3 @@
-
 <script setup>
 import { ref, computed } from 'vue'
 
@@ -8,6 +7,7 @@ const editingId = ref(null)
 const searchText = ref('')
 const message = ref('')
 const messageType = ref('')
+const recommendedVenues = ref([])
 
 const venues = ref([
   {
@@ -36,7 +36,7 @@ const venues = ref([
   },
 ])
 
-// Sample existing venue bookings
+// Sample booking
 const bookings = ref([
   {
     id: 1,
@@ -62,22 +62,29 @@ const bookingForm = ref({
   date: '',
   startTime: '',
   endTime: '',
+  guestCount: '',
 })
 
+// Search venues
 const filteredVenues = computed(() => {
   const search = searchText.value.toLowerCase()
 
-  return venues.value.filter((venue) =>
+  return venues.value.filter(venue =>
     venue.name.toLowerCase().includes(search) ||
     venue.location.toLowerCase().includes(search) ||
     venue.type.toLowerCase().includes(search)
   )
 })
 
+// Dashboard calculations
 const totalCapacity = computed(() =>
-  venues.value.reduce((total, venue) => total + Number(venue.capacity), 0)
+  venues.value.reduce(
+    (total, venue) => total + Number(venue.capacity),
+    0
+  )
 )
 
+// Reset venue form
 const resetForm = () => {
   form.value = {
     name: '',
@@ -90,6 +97,21 @@ const resetForm = () => {
   editingId.value = null
 }
 
+// Reset booking form
+const resetBookingForm = () => {
+  bookingForm.value = {
+    venueId: '',
+    eventName: '',
+    date: '',
+    startTime: '',
+    endTime: '',
+    guestCount: '',
+  }
+
+  recommendedVenues.value = []
+}
+
+// Add or update venue
 const saveVenue = () => {
   if (
     !form.value.name.trim() ||
@@ -103,7 +125,7 @@ const saveVenue = () => {
 
   if (editingId.value !== null) {
     const index = venues.value.findIndex(
-      (venue) => venue.id === editingId.value
+      venue => venue.id === editingId.value
     )
 
     if (index !== -1) {
@@ -130,6 +152,7 @@ const saveVenue = () => {
   resetForm()
 }
 
+// Edit venue
 const editVenue = (venue) => {
   editingId.value = venue.id
 
@@ -144,9 +167,10 @@ const editVenue = (venue) => {
   showForm.value = true
 }
 
+// Delete venue
 const deleteVenue = (id) => {
   const hasBookings = bookings.value.some(
-    (booking) => booking.venueId === id
+    booking => booking.venueId === id
   )
 
   if (hasBookings) {
@@ -156,7 +180,7 @@ const deleteVenue = (id) => {
 
   if (confirm('Are you sure you want to delete this venue?')) {
     venues.value = venues.value.filter(
-      (venue) => venue.id !== id
+      venue => venue.id !== id
     )
 
     message.value = 'Venue deleted successfully!'
@@ -164,94 +188,187 @@ const deleteVenue = (id) => {
   }
 }
 
+// Check time overlap
+const hasTimeConflict = (venueId, date, startTime, endTime) => {
+  return bookings.value.find(booking => {
+    if (
+      booking.venueId !== Number(venueId) ||
+      booking.date !== date
+    ) {
+      return false
+    }
+
+    return (
+      startTime < booking.endTime &&
+      endTime > booking.startTime
+    )
+  })
+}
+
+// Find alternative venues
+const findAlternativeVenues = () => {
+  const selected = bookingForm.value
+  const guests = Number(selected.guestCount)
+
+  return venues.value.filter(venue => {
+    if (venue.id === Number(selected.venueId)) {
+      return false
+    }
+
+    if (Number(venue.capacity) < guests) {
+      return false
+    }
+
+    const conflict = hasTimeConflict(
+      venue.id,
+      selected.date,
+      selected.startTime,
+      selected.endTime
+    )
+
+    return !conflict
+  })
+}
+
+// Smart Venue Allocation
 const checkAvailability = () => {
   message.value = ''
   messageType.value = ''
+  recommendedVenues.value = []
 
   const selected = bookingForm.value
 
+  // Validate required fields
   if (
     !selected.venueId ||
     !selected.eventName.trim() ||
     !selected.date ||
     !selected.startTime ||
-    !selected.endTime
+    !selected.endTime ||
+    !selected.guestCount
   ) {
     message.value = 'Please complete all booking details.'
     messageType.value = 'error'
     return
   }
 
+  const guests = Number(selected.guestCount)
+
+  // Validate guest count
+  if (!Number.isInteger(guests) || guests <= 0) {
+    message.value = 'Please enter a valid guest count.'
+    messageType.value = 'error'
+    return
+  }
+
+  // Validate time
   if (selected.endTime <= selected.startTime) {
     message.value = 'End time must be later than start time.'
     messageType.value = 'error'
     return
   }
 
-  const conflict = bookings.value.find((booking) => {
-    if (booking.venueId !== Number(selected.venueId)) {
-      return false
-    }
+  // Find selected venue
+  const venue = venues.value.find(
+    v => v.id === Number(selected.venueId)
+  )
 
-    if (booking.date !== selected.date) {
-      return false
-    }
-
-    // Check whether the time periods overlap
-    return (
-      selected.startTime < booking.endTime &&
-      selected.endTime > booking.startTime
-    )
-  })
-
-  if (conflict) {
-    message.value =
-      `Venue unavailable! It is already booked for "${conflict.eventName}" from ${conflict.startTime} to ${conflict.endTime}.`
-
+  if (!venue) {
+    message.value = 'Selected venue not found.'
     messageType.value = 'error'
     return
   }
 
+  // Capacity check
+  if (Number(venue.capacity) < guests) {
+    message.value =
+      `Insufficient capacity! ${venue.name} can accommodate only ${venue.capacity} guests, but ${guests} guests are expected.`
+
+    messageType.value = 'error'
+    recommendedVenues.value = findAlternativeVenues()
+    return
+  }
+
+  // Booking conflict check
+  const conflict = hasTimeConflict(
+    venue.id,
+    selected.date,
+    selected.startTime,
+    selected.endTime
+  )
+
+  if (conflict) {
+    message.value =
+      `Venue unavailable! Already booked for "${conflict.eventName}" from ${conflict.startTime} to ${conflict.endTime}.`
+
+    messageType.value = 'error'
+    recommendedVenues.value = findAlternativeVenues()
+    return
+  }
+
+  // Duplicate booking prevention
+  const duplicate = bookings.value.some(booking =>
+    booking.venueId === venue.id &&
+    booking.date === selected.date &&
+    booking.startTime === selected.startTime &&
+    booking.endTime === selected.endTime &&
+    booking.eventName.toLowerCase() ===
+      selected.eventName.trim().toLowerCase()
+  )
+
+  if (duplicate) {
+    message.value = 'This booking already exists.'
+    messageType.value = 'error'
+    return
+  }
+
+  // Save booking
   bookings.value.push({
     id: Date.now(),
-    venueId: Number(selected.venueId),
+    venueId: venue.id,
     eventName: selected.eventName.trim(),
     date: selected.date,
     startTime: selected.startTime,
     endTime: selected.endTime,
   })
 
-  message.value = 'Venue is available! Booking added successfully.'
+  // Success notification
+  message.value =
+    `Success! ${venue.name} has been booked for ${guests} guests.`
+
   messageType.value = 'success'
 
-  bookingForm.value = {
-    venueId: '',
-    eventName: '',
-    date: '',
-    startTime: '',
-    endTime: '',
-  }
+  // Reset booking form
+  resetBookingForm()
+
+  // Close popup after successful booking
+  showBookingForm.value = false
 }
 
+// Select alternative venue
+const selectAlternative = (venue) => {
+  bookingForm.value.venueId = venue.id
+
+  message.value =
+    `${venue.name} selected. Click Check & Book to confirm availability.`
+
+  messageType.value = 'success'
+  recommendedVenues.value = []
+}
+
+// Close booking form
 const closeBookingForm = () => {
   showBookingForm.value = false
-
-  bookingForm.value = {
-    venueId: '',
-    eventName: '',
-    date: '',
-    startTime: '',
-    endTime: '',
-  }
-
+  resetBookingForm()
   message.value = ''
+  messageType.value = ''
 }
 </script>
 
 <template>
   <div class="venues-page">
 
-    <!-- Heading -->
+    <!-- Page Header -->
     <div class="page-header">
       <div>
         <p class="eyebrow">VENUE MANAGEMENT</p>
@@ -262,11 +379,17 @@ const closeBookingForm = () => {
       </div>
 
       <div class="header-actions">
-        <button class="booking-button" @click="showBookingForm = true">
+        <button
+          class="booking-button"
+          @click="showBookingForm = true"
+        >
           Check Availability
         </button>
 
-        <button class="add-button" @click="showForm = true">
+        <button
+          class="add-button"
+          @click="showForm = true"
+        >
           + Add Venue
         </button>
       </div>
@@ -274,6 +397,7 @@ const closeBookingForm = () => {
 
     <!-- Statistics -->
     <div class="stats-grid">
+
       <div class="stat-card">
         <span class="stat-icon">🏢</span>
         <div>
@@ -297,29 +421,36 @@ const closeBookingForm = () => {
           <h2>{{ bookings.length }}</h2>
         </div>
       </div>
+
     </div>
 
     <!-- Notification -->
     <div
-      v-if="message"
+      v-if="message && !showBookingForm"
       class="message"
       :class="messageType"
     >
       {{ message }}
+
       <button @click="message = ''">×</button>
     </div>
 
-    <!-- Venue Form -->
+    <!-- Add / Edit Venue Form -->
     <div v-if="showForm" class="overlay">
       <div class="form-card">
 
         <div class="form-heading">
           <div>
-            <h2>{{ editingId !== null ? 'Edit Venue' : 'Add New Venue' }}</h2>
+            <h2>
+              {{ editingId !== null ? 'Edit Venue' : 'Add New Venue' }}
+            </h2>
             <p>Enter the venue information.</p>
           </div>
 
-          <button class="close-btn" @click="showForm = false; resetForm()">
+          <button
+            class="close-btn"
+            @click="showForm = false; resetForm()"
+          >
             ×
           </button>
         </div>
@@ -328,17 +459,33 @@ const closeBookingForm = () => {
 
           <div class="input-group">
             <label>Venue Name</label>
-            <input v-model="form.name" type="text" placeholder="Enter venue name" required />
+            <input
+              v-model="form.name"
+              type="text"
+              placeholder="Enter venue name"
+              required
+            />
           </div>
 
           <div class="input-group">
             <label>Location</label>
-            <input v-model="form.location" type="text" placeholder="Enter location" required />
+            <input
+              v-model="form.location"
+              type="text"
+              placeholder="Enter location"
+              required
+            />
           </div>
 
           <div class="input-group">
             <label>Capacity</label>
-            <input v-model="form.capacity" type="number" min="1" placeholder="Maximum number of people" required />
+            <input
+              v-model="form.capacity"
+              type="number"
+              min="1"
+              placeholder="Maximum number of people"
+              required
+            />
           </div>
 
           <div class="input-group">
@@ -362,7 +509,11 @@ const closeBookingForm = () => {
           </div>
 
           <div class="form-actions">
-            <button type="button" class="cancel-btn" @click="showForm = false; resetForm()">
+            <button
+              type="button"
+              class="cancel-btn"
+              @click="showForm = false; resetForm()"
+            >
               Cancel
             </button>
 
@@ -375,24 +526,33 @@ const closeBookingForm = () => {
       </div>
     </div>
 
-    <!-- Availability Form -->
+    <!-- Smart Availability Form -->
     <div v-if="showBookingForm" class="overlay">
       <div class="form-card">
 
         <div class="form-heading">
           <div>
-            <h2>Check Venue Availability</h2>
-            <p>Check whether a venue is free for your event.</p>
+            <h2>Smart Venue Allocation</h2>
+            <p>Check availability and find suitable venues.</p>
           </div>
 
-          <button class="close-btn" @click="closeBookingForm">×</button>
+          <button
+            class="close-btn"
+            @click="closeBookingForm"
+          >
+            ×
+          </button>
         </div>
 
         <form @submit.prevent="checkAvailability">
 
           <div class="input-group">
             <label>Select Venue</label>
-            <select v-model="bookingForm.venueId" required>
+
+            <select
+              v-model="bookingForm.venueId"
+              required
+            >
               <option value="" disabled>Select a venue</option>
 
               <option
@@ -400,7 +560,7 @@ const closeBookingForm = () => {
                 :key="venue.id"
                 :value="venue.id"
               >
-                {{ venue.name }}
+                {{ venue.name }} (Capacity: {{ venue.capacity }})
               </option>
             </select>
           </div>
@@ -416,40 +576,123 @@ const closeBookingForm = () => {
           </div>
 
           <div class="input-group">
+            <label>Expected Guest Count</label>
+            <input
+              v-model="bookingForm.guestCount"
+              type="number"
+              min="1"
+              placeholder="Enter expected number of guests"
+              required
+            />
+          </div>
+
+          <div class="input-group">
             <label>Event Date</label>
-            <input v-model="bookingForm.date" type="date" required />
+            <input
+              v-model="bookingForm.date"
+              type="date"
+              required
+            />
           </div>
 
           <div class="time-grid">
+
             <div class="input-group">
               <label>Start Time</label>
-              <input v-model="bookingForm.startTime" type="time" required />
+              <input
+                v-model="bookingForm.startTime"
+                type="time"
+                required
+              />
             </div>
 
             <div class="input-group">
               <label>End Time</label>
-              <input v-model="bookingForm.endTime" type="time" required />
+              <input
+                v-model="bookingForm.endTime"
+                type="time"
+                required
+              />
             </div>
+
+          </div>
+
+          <!-- Booking Error Message INSIDE POPUP -->
+          <div
+            v-if="message && messageType === 'error'"
+            class="booking-error"
+            role="alert"
+          >
+            <strong>Booking unavailable</strong>
+            <p>{{ message }}</p>
+          </div>
+
+          <!-- Alternative Suggestions -->
+          <div
+            v-if="recommendedVenues.length"
+            class="recommendations"
+          >
+
+            <h3>Recommended Alternative Venues</h3>
+
+            <p>
+              These venues match your guest count and selected time.
+            </p>
+
+            <div
+              v-for="venue in recommendedVenues"
+              :key="venue.id"
+              class="recommendation-card"
+            >
+
+              <div>
+                <strong>{{ venue.name }}</strong>
+
+                <small>
+                  {{ venue.location }} · Capacity: {{ venue.capacity }}
+                </small>
+              </div>
+
+              <button
+                type="button"
+                class="edit-btn"
+                @click="selectAlternative(venue)"
+              >
+                Select Venue
+              </button>
+
+            </div>
+
           </div>
 
           <div class="form-actions">
-            <button type="button" class="cancel-btn" @click="closeBookingForm">
+
+            <button
+              type="button"
+              class="cancel-btn"
+              @click="closeBookingForm"
+            >
               Cancel
             </button>
 
-            <button type="submit" class="save-btn">
+            <button
+              type="submit"
+              class="save-btn"
+            >
               Check & Book
             </button>
+
           </div>
 
         </form>
       </div>
     </div>
 
-    <!-- Venue List -->
+    <!-- All Venues -->
     <section class="venue-section">
 
       <div class="section-heading">
+
         <div>
           <h2>All Venues</h2>
           <p>View and manage registered venues.</p>
@@ -461,10 +704,13 @@ const closeBookingForm = () => {
           class="search-input"
           placeholder="Search venues..."
         />
+
       </div>
 
       <div class="table-wrapper">
+
         <table>
+
           <thead>
             <tr>
               <th>VENUE NAME</th>
@@ -477,7 +723,12 @@ const closeBookingForm = () => {
           </thead>
 
           <tbody>
-            <tr v-for="venue in filteredVenues" :key="venue.id">
+
+            <tr
+              v-for="venue in filteredVenues"
+              :key="venue.id"
+            >
+
               <td class="venue-name">{{ venue.name }}</td>
               <td>{{ venue.location }}</td>
               <td>{{ venue.capacity }}</td>
@@ -486,15 +737,24 @@ const closeBookingForm = () => {
 
               <td>
                 <div class="actions">
-                  <button class="edit-btn" @click="editVenue(venue)">
+
+                  <button
+                    class="edit-btn"
+                    @click="editVenue(venue)"
+                  >
                     Edit
                   </button>
 
-                  <button class="delete-btn" @click="deleteVenue(venue.id)">
+                  <button
+                    class="delete-btn"
+                    @click="deleteVenue(venue.id)"
+                  >
                     Delete
                   </button>
+
                 </div>
               </td>
+
             </tr>
 
             <tr v-if="filteredVenues.length === 0">
@@ -502,14 +762,17 @@ const closeBookingForm = () => {
                 No venues found.
               </td>
             </tr>
-          </tbody>
-        </table>
-      </div>
 
+          </tbody>
+
+        </table>
+
+      </div>
     </section>
 
-    <!-- Recorded Bookings -->
+    <!-- Venue Bookings -->
     <section class="venue-section bookings-section">
+
       <div class="section-heading">
         <div>
           <h2>Venue Bookings</h2>
@@ -518,7 +781,9 @@ const closeBookingForm = () => {
       </div>
 
       <div class="table-wrapper">
+
         <table>
+
           <thead>
             <tr>
               <th>EVENT</th>
@@ -530,22 +795,36 @@ const closeBookingForm = () => {
           </thead>
 
           <tbody>
-            <tr v-for="booking in bookings" :key="booking.id">
+
+            <tr
+              v-for="booking in bookings"
+              :key="booking.id"
+            >
+
               <td class="venue-name">{{ booking.eventName }}</td>
+
               <td>
                 {{ venues.find(v => v.id === booking.venueId)?.name || 'Venue unavailable' }}
               </td>
+
               <td>{{ booking.date }}</td>
               <td>{{ booking.startTime }}</td>
               <td>{{ booking.endTime }}</td>
+
             </tr>
 
             <tr v-if="bookings.length === 0">
-              <td colspan="5" class="empty">No bookings recorded.</td>
+              <td colspan="5" class="empty">
+                No bookings recorded.
+              </td>
             </tr>
+
           </tbody>
+
         </table>
+
       </div>
+
     </section>
 
   </div>
@@ -652,6 +931,7 @@ const closeBookingForm = () => {
   margin: 0;
 }
 
+/* Notifications */
 .message {
   padding: 13px 16px;
   border-radius: 8px;
@@ -680,6 +960,7 @@ const closeBookingForm = () => {
   font-size: 18px;
 }
 
+/* Venue Section */
 .venue-section {
   background: #191919;
   border: 1px solid #303030;
@@ -714,6 +995,7 @@ const closeBookingForm = () => {
   border-color: #f04d68;
 }
 
+/* Tables */
 .table-wrapper {
   width: 100%;
   overflow-x: auto;
@@ -879,6 +1161,75 @@ td {
   cursor: pointer;
 }
 
+/* Booking Error Message */
+.booking-error {
+  margin: 15px 0;
+  padding: 14px 16px;
+  color: #ff758b;
+  background: #321d22;
+  border: 1px solid #743442;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.booking-error strong {
+  display: block;
+  margin-bottom: 5px;
+  color: #ff8da0;
+}
+
+.booking-error p {
+  margin: 0;
+}
+
+/* Alternative Recommendations */
+.recommendations {
+  margin: 20px 0;
+  padding: 15px;
+  background: #202020;
+  border: 1px solid #454545;
+  border-radius: 9px;
+}
+
+.recommendations h3 {
+  color: #f04d68;
+  font-size: 15px;
+  margin: 0 0 8px;
+}
+
+.recommendations p {
+  color: #999;
+  font-size: 12px;
+  margin-bottom: 14px;
+}
+
+.recommendation-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid #383838;
+}
+
+.recommendation-card strong,
+.recommendation-card small {
+  display: block;
+}
+
+.recommendation-card strong {
+  color: white;
+  font-size: 13px;
+}
+
+.recommendation-card small {
+  color: #999;
+  font-size: 11px;
+  margin-top: 5px;
+}
+
+/* Responsive */
 @media (max-width: 750px) {
   .page-header,
   .section-heading {
@@ -908,6 +1259,11 @@ td {
 
   .venue-section {
     padding: 15px;
+  }
+
+  .recommendation-card {
+    align-items: flex-start;
+    flex-direction: column;
   }
 }
 </style>

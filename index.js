@@ -6,6 +6,9 @@ import LoginView from '../views/LoginView.vue'
 import AdminRegisterView from '../views/AdminRegisterView.vue'
 import AdminDashboardView from '../views/AdminDashboardView.vue'
 import EventsView from '../views/EventsView.vue'
+import VenuesView from '../views/VenuesView.vue'
+import ClientsView from '../views/ClientsView.vue'
+import StaffView from '../views/StaffView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -35,6 +38,21 @@ const router = createRouter({
       path: '/admin-events',
       name: 'admin-events',
       component: EventsView,
+    },
+    {
+      path: '/admin-venues',
+      name: 'admin-venues',
+      component: VenuesView,
+    },
+    {
+      path: '/admin-clients',
+      name: 'admin-clients',
+      component: ClientsView,
+    },
+    {
+      path: '/admin-staff',
+      name: 'admin-staff',
+      component: StaffView,
     },
   ],
 })
